@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F1E5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="拾光碎片" />
+  <title>拾光碎片 · 极速手账碎片本</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">📒</span>
+          <div class="brand-text">
+            <h1>拾光碎片</h1>
+            <span class="brand-sub" id="memoCount">0 条碎片</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="searchToggleBtn" title="搜索碎片" aria-label="搜索碎片">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </button>
+          <button class="icon-btn" id="backupBtn" title="备份与恢复" aria-label="备份与恢复">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 搜索框（可折叠/展开） -->
+      <div class="search-bar" id="searchBar">
+        <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" id="searchInput" placeholder="搜索关键词、#标签..." autocomplete="off" />
+        <button class="clear-search-btn hidden" id="clearSearchBtn" aria-label="清除搜索">✕</button>
+      </div>
+
+      <!-- 筛选栏 -->
+      <div class="filter-strip" id="filterStrip" role="tablist">
+        <button class="filter-chip active" data-filter="all">全部</button>
+        <button class="filter-chip" data-filter="todo">未完待办</button>
+        <button class="filter-chip" data-filter="image">有图</button>
+        <!-- 动态标签会插入在这里 -->
+      </div>
+    </header>
+
+    <!-- 置顶区域 -->
+    <section class="pinned-section hidden" id="pinnedSection">
+      <div class="pinned-header" id="pinnedHeader">
+        <div class="pinned-title">
+          <span class="pin-badge">📌</span>
+          <span>置顶重要内容</span>
+          <span class="pinned-count" id="pinnedCount">0</span>
+        </div>
+        <button class="pinned-toggle-btn" id="pinnedToggleBtn" aria-label="展开或收起置顶">收起</button>
+      </div>
+      <div class="pinned-list" id="pinnedList"></div>
+    </section>
+
+    <!-- 主消息流（微信式从上到下，最新在底部） -->
+    <main class="feed-container" id="feedContainer">
+      <div class="feed-inner" id="feedList"></div>
+      <div class="empty-state hidden" id="emptyState">
+        <div class="empty-illustration">🌿</div>
+        <p class="empty-title" id="emptyTitle">这里还空空的</p>
+        <p class="empty-desc" id="emptyDesc">在下方像发微信一样记下第一条想法，或者直接 Ctrl+V 粘贴截图吧</p>
+      </div>
+    </main>
+
+    <!-- 底部微信式输入区 -->
+    <footer class="composer-wrap" id="composerWrap">
+      <!-- 快捷标签栏 -->
+      <div class="quick-tags-bar">
+        <button class="quick-tag-btn" data-tag="#待办">#待办</button>
+        <button class="quick-tag-btn" data-tag="#灵感">#灵感</button>
+        <button class="quick-tag-btn" data-tag="#购物">#购物</button>
+        <button class="quick-tag-btn" data-tag="#随记">#随记</button>
+        <label class="todo-mode-toggle" title="将本条设为可勾选待办">
+          <input type="checkbox" id="todoModeCheckbox" />
+          <span class="todo-mode-pill">☑ 设为待办</span>
+        </label>
+      </div>
+
+      <!-- 待发送图片预览条 -->
+      <div class="pending-images hidden" id="pendingImages"></div>
+
+      <!-- 输入主行 -->
+      <div class="composer-box" id="composerBox">
+        <button class="composer-tool-btn" id="imagePickerBtn" title="添加图片（也支持直接粘贴截图或拖入）" aria-label="添加图片">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </button>
+        <input type="file" id="imageFileInput" accept="image/*" multiple class="hidden" />
+
+        <textarea
+          id="memoInput"
+          rows="1"
+          placeholder="记点什么… 输入 #标签 自动分类，可直接粘贴截图"
+        ></textarea>
+
+        <button class="send-btn" id="sendBtn" title="发送 (Enter)" aria-label="发送">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 图片大图预览弹窗 -->
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true">
+    <button class="lightbox-close" id="lightboxClose" aria-label="关闭预览">✕</button>
+    <img id="lightboxImg" src="" alt="大图预览" />
+    <div class="lightbox-actions">
+      <a id="lightboxDownload" class="lightbox-btn" download="shiguang-image.jpg">保存图片</a>
+    </div>
+  </div>
+
+  <!-- 备份与恢复弹窗 -->
+  <div class="modal-overlay hidden" id="backupModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>数据备份与恢复</h2>
+        <button class="modal-close" id="backupModalClose" aria-label="关闭">✕</button>
+      </div>
+      <p class="modal-desc">所有碎片和图片均安全保存在当前浏览器本地。换设备或清理浏览器前，可以导出备份文件。</p>
+      <div class="modal-actions">
+        <button class="primary-btn" id="exportDataBtn">📤 导出全部数据 (.json)</button>
+        <button class="secondary-btn" id="importDataBtn">📥 从备份文件恢复</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 编辑碎片弹窗 -->
+  <div class="modal-overlay hidden" id="editModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>编辑碎片</h2>
+        <button class="modal-close" id="editModalClose" aria-label="关闭">✕</button>
+      </div>
+      <textarea id="editTextarea" class="edit-textarea" rows="5" placeholder="修改内容..."></textarea>
+      <div class="modal-actions row">
+        <button class="secondary-btn" id="editCancelBtn">取消</button>
+        <button class="primary-btn" id="editSaveBtn">保存修改</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast（支持撤销删除） -->
+  <div class="toast hidden" id="toast">
+    <span id="toastText"></span>
+    <button class="toast-action hidden" id="toastActionBtn">撤销</button>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
